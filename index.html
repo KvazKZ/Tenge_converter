@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Конвертер в тенге</title>
-<meta name="theme-color" content="#0099b5">
+<meta name="theme-color" content="#eef6f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#081c26" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -33,11 +34,11 @@
   html{scroll-padding-top:env(safe-area-inset-top,0px); height:100%;}
   *{box-sizing:border-box;}
   body{
-    height:100%; margin:0; background:var(--bg); color:var(--ink);
+    min-height:100%; margin:0; background:var(--bg); color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
-    display:flex; align-items:center; justify-content:center; padding:24px;
+    display:flex; padding:24px;
   }
-  .wrap{ width:100%; max-width:420px; }
+  .wrap{ width:100%; max-width:420px; margin:auto; }
   .eyebrow{ color:var(--gold); font-weight:700; font-size:14px; margin:0 0 4px 4px; }
   h1{ font-size:26px; margin:0 0 20px 4px; letter-spacing:-0.02em; }
   .card{
@@ -89,9 +90,13 @@
   }
   .rate-head span:first-child{ text-align:left; }
   .rate-toggle{
-    margin-top:18px; font-size:13px; color:var(--sub); cursor:pointer;
-    display:flex; align-items:center; gap:6px; user-select:none;
+    margin-top:16px; font-size:14px; color:var(--ink); cursor:pointer;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 14px; border:1px solid var(--line); border-radius:10px;
+    user-select:none;
   }
+  .rate-toggle .chev{ color:var(--sub); transition:transform .2s; }
+  .rate-toggle.open .chev{ transform:rotate(180deg); }
   .rate-panel{ display:none; margin-top:10px; }
   .rate-panel.open{ display:block; }
   .rate-item{
@@ -109,17 +114,17 @@
     border-radius:8px; padding:8px 12px; font-size:13px; cursor:pointer; font-family:inherit;
   }
   .savednote{ color:var(--sub); font-size:12px; margin-top:8px; }
-  .status{ color:var(--sub); font-size:11.5px; margin-top:12px; line-height:1.4; }
+  .status{ color:var(--sub); font-size:12px; margin-top:14px; line-height:1.4; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="eyebrow">₸ Астана</div>
+  <div class="eyebrow">₸ Казахстан</div>
   <h1>Конвертер в тенге</h1>
   <div class="card">
     <div class="row">
       <label for="amount" id="amountLabel">Сумма в валюте</label>
-      <input type="number" id="amount" value="100" min="0" inputmode="decimal">
+      <input type="number" id="amount" value="100" min="0" inputmode="decimal" placeholder="0">
     </div>
     <div class="row">
       <label for="currency">Валюта</label>
@@ -158,7 +163,7 @@
     </div>
 
     <div class="status" id="rateStatus">Курсы: проверяю обновление…</div>
-    <div class="rate-toggle" id="rateToggle">⚙ Курсы (можно поправить вручную)</div>
+    <div class="rate-toggle" id="rateToggle"><span>⚙ Курсы и настройки</span><span class="chev">▾</span></div>
     <div class="rate-panel" id="ratePanel">
       <div class="rate-head"><span></span><span>Офиц.</span><span>Покупка</span><span>Продажа</span></div>
       <div class="rate-item"><label>USD</label><input type="number" id="oUSD" value="469.33" step="0.01"><input type="number" id="bUSD" value="466" step="0.01"><input type="number" id="sUSD" value="473" step="0.01"></div>
@@ -170,8 +175,8 @@
       <div class="savednote">Введённые курсы сохраняются на этом устройстве.</div>
       <button class="reset" id="refreshBtn" type="button">↻ Обновить курсы сейчас</button>
       <button class="reset" id="resetRates" type="button">Сбросить к стандартным курсам</button>
+      <div class="hint">Курсы подгружаются при открытии: официальный курс Нацбанка (обновляется раз в день), а если он недоступен — рыночный. Покупка и продажа — оценка: разброс от официального курса (стартовые значения — обменники Астаны, 13.12.2026). Если поправишь их вручную, разброс запомнится.</div>
     </div>
-    <div class="hint">Курсы подгружаются автоматически при открытии: сначала официальный курс Нацбанка из файла rates.json (его раз в день обновляет GitHub), если файла нет или он устарел — рыночный курс. Покупка и продажа — оценка: берётся разброс от официального курса (стартовые значения — обменники Астаны, kurs.kz, 13.12.2026). Если поправишь покупку или продажу вручную, приложение запомнит твой разброс. Курс меняется каждый день — поправь цифры на актуальные вручную.</div>
   </div>
 </div>
 
@@ -187,7 +192,7 @@
       scope: location.href,
       display: "standalone",
       background_color: "#eef6f7",
-      theme_color: "#0099b5",
+      theme_color: "#eef6f7",
       icons: [{ src: icon, sizes: "any", type: "image/svg+xml", purpose: "any" }]
     };
     const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
@@ -368,6 +373,7 @@
 
   rateToggle.addEventListener('click', function(){
     ratePanel.classList.toggle('open');
+    rateToggle.classList.toggle('open');
   });
 
   const saved = loadState();
@@ -523,7 +529,7 @@
         applyRates(res);
         const t = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
         lastStatus = res.fixed ? res.label : res.label + ', ' + t;
-        statusEl.textContent = 'Курсы обновлены автоматически: ' + lastStatus;
+        statusEl.textContent = 'Обновлено: ' + lastStatus;
         ok = true;
         break;
       } catch(e){
