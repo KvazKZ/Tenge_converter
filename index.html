@@ -171,7 +171,7 @@
       <button class="reset" id="refreshBtn" type="button">↻ Обновить курсы сейчас</button>
       <button class="reset" id="resetRates" type="button">Сбросить к стандартным курсам</button>
     </div>
-    <div class="hint">Курсы подгружаются автоматически при открытии (сначала Нацбанк РК, если он недоступен — рыночный курс). Покупка и продажа — оценка: берётся разброс от официального курса (стартовые значения — обменники Астаны, kurs.kz, 13.12.2026). Если поправишь покупку или продажу вручную, приложение запомнит твой разброс. Курс меняется каждый день — поправь цифры на актуальные вручную.</div>
+    <div class="hint">Курсы подгружаются автоматически при открытии: сначала официальный курс Нацбанка из файла rates.json (его раз в день обновляет GitHub), если файла нет или он устарел — рыночный курс. Покупка и продажа — оценка: берётся разброс от официального курса (стартовые значения — обменники Астаны, kurs.kz, 13.12.2026). Если поправишь покупку или продажу вручную, приложение запомнит твой разброс. Курс меняется каждый день — поправь цифры на актуальные вручную.</div>
   </div>
 </div>
 
@@ -409,7 +409,32 @@
   function pad(n){ return String(n).padStart(2, '0'); }
   function round2(n){ return String(Math.round(n * 100) / 100); }
 
-  // 1) Официальные курсы Нацбанка РК (если сайт разрешает запросы из браузера)
+  // 0) Файл rates.json из репозитория: его раз в день обновляет GitHub Actions
+  async function fromRatesFile(){
+    const urls = [
+      'https://raw.githubusercontent.com/kvazkz/Tenge_converter/main/rates.json',
+      'rates.json'
+    ];
+    let lastErr = new Error('нет ответа');
+    for (const u of urls){
+      try {
+        const r = await withTimeout(u, 6000);
+        if (!r.ok) throw new Error('http ' + r.status);
+        const j = await r.json();
+        const out = {};
+        CURS.forEach(function(c){ const v = j.rates && j.rates[c]; if (v > 0) out[c] = v; });
+        if (Object.keys(out).length < CURS.length) throw new Error('не хватает валют');
+        const ageDays = (Date.now() - new Date(j.date + 'T00:00:00').getTime()) / 86400000;
+        if (!isFinite(ageDays) || ageDays > 5) throw new Error('файл курсов устарел (' + j.date + ')');
+        const p = String(j.date).split('-');
+        const shown = p.length === 3 ? p[2] + '.' + p[1] : j.date;
+        return { rates: out, name: 'По официальному курсу Нацбанка', label: 'Нацбанк РК, курс на ' + shown, fixed: true };
+      } catch(e){ lastErr = e; }
+    }
+    throw lastErr;
+  }
+
+  // 1) Официальные курсы Нацбанка РК напрямую (если сайт разрешает запросы из браузера)
   async function fromNBK(){
     const d = new Date();
     const fdate = pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
@@ -489,7 +514,7 @@
   async function refreshRates(){
     statusEl.textContent = 'Курсы: обновляю…';
     refreshBtn.disabled = true;
-    const sources = [['Нацбанк', fromNBK], ['er-api', fromErApi], ['currency-api', fromFawaz]];
+    const sources = [['файл курсов', fromRatesFile], ['Нацбанк', fromNBK], ['er-api', fromErApi], ['currency-api', fromFawaz]];
     const errors = [];
     let ok = false;
     for (const pair of sources){
@@ -497,7 +522,7 @@
         const res = await pair[1]();
         applyRates(res);
         const t = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-        lastStatus = res.label + ', ' + t;
+        lastStatus = res.fixed ? res.label : res.label + ', ' + t;
         statusEl.textContent = 'Курсы обновлены автоматически: ' + lastStatus;
         ok = true;
         break;
