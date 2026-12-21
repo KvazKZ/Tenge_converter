@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Конвертер в тенге</title>
+<meta name="theme-color" content="#0099b5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Тенге">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230099b5'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle' fill='white' font-family='Arial'%3E%E2%82%B8%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230099b5'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle' fill='white' font-family='Arial'%3E%E2%82%B8%3C/text%3E%3C/svg%3E">
+<link rel="manifest" id="manifestLink">
+<style>
+  :root{
+    --bg:#eef6f7; --card:#ffffff; --ink:#0b2a3d; --sub:#5c7a89;
+    --accent:#0099b5; --gold:#f7b500; --line:#dbeaee;
+    box-sizing:border-box;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#081c26; --card:#0f2a37; --ink:#eaf5f7; --sub:#8fb2bf;
+      --accent:#2fc2dd; --gold:#f7b500; --line:#1c3e4c;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#081c26; --card:#0f2a37; --ink:#eaf5f7; --sub:#8fb2bf;
+    --accent:#2fc2dd; --gold:#f7b500; --line:#1c3e4c;
+  }
+  html{scroll-padding-top:env(safe-area-inset-top,0px); height:100%;}
+  *{box-sizing:border-box;}
+  body{
+    height:100%; margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .wrap{ width:100%; max-width:420px; }
+  .eyebrow{ color:var(--gold); font-weight:700; font-size:14px; margin:0 0 4px 4px; }
+  h1{ font-size:26px; margin:0 0 20px 4px; letter-spacing:-0.02em; }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:22px; box-shadow:0 12px 30px -18px rgba(11,42,61,.35);
+  }
+  label{ font-size:13px; color:var(--sub); display:block; margin:0 0 6px 2px; }
+  .row{ margin-bottom:14px; }
+  input[type=number]{
+    width:100%; font-size:26px; font-weight:600; padding:10px 12px;
+    border:1px solid var(--line); border-radius:10px; background:transparent;
+    color:var(--ink); font-family:inherit;
+  }
+  select{
+    width:100%; font-size:16px; padding:12px; border:1px solid var(--line);
+    border-radius:10px; background:var(--card); color:var(--ink); font-family:inherit;
+  }
+  .hintsmall{ color:var(--sub); font-size:12px; margin-top:6px; }
+  .swap{
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    margin:2px 0 16px;
+  }
+  .swap button{
+    border:none; background:var(--accent); color:#fff; width:36px; height:36px;
+    border-radius:50%; font-size:15px; cursor:pointer; flex:none;
+  }
+  .swap button:active{ transform:scale(0.94); }
+  .swap span{ font-size:13px; color:var(--sub); }
+
+  .official{
+    border-top:1px solid var(--line); padding-top:16px; margin-top:2px; text-align:left;
+  }
+  .official .rlabel{ font-size:12.5px; color:var(--sub); margin-bottom:6px; }
+  .official .big{ font-size:34px; font-weight:700; color:var(--ink); word-break:break-word; }
+  .official .small{ color:var(--sub); font-size:12.5px; margin-top:4px; }
+
+  .results{
+    display:grid; grid-template-columns:1fr 1fr; gap:8px;
+    margin-top:14px;
+  }
+  .result-box{ background:var(--bg); border-radius:10px; padding:10px; }
+  .result-box .rlabel{ font-size:10.5px; color:var(--sub); line-height:1.3; margin-bottom:5px; min-height:26px; }
+  .result-box .val{ font-size:15px; font-weight:700; color:var(--accent); word-break:break-word; }
+  .result-box .small{ color:var(--sub); font-size:10.5px; margin-top:3px; }
+
+  .rate-head{
+    display:grid; grid-template-columns:1fr 75px 75px 75px; gap:6px;
+    font-size:10.5px; color:var(--sub); margin-bottom:6px; text-align:right;
+  }
+  .rate-head span:first-child{ text-align:left; }
+  .rate-toggle{
+    margin-top:18px; font-size:13px; color:var(--sub); cursor:pointer;
+    display:flex; align-items:center; gap:6px; user-select:none;
+  }
+  .rate-panel{ display:none; margin-top:10px; }
+  .rate-panel.open{ display:block; }
+  .rate-item{
+    display:grid; grid-template-columns:1fr 75px 75px 75px; gap:6px;
+    align-items:center; margin-bottom:8px;
+  }
+  .rate-item label{ margin:0; font-size:13px; }
+  .rate-item input{
+    padding:6px 6px; border:1px solid var(--line); border-radius:8px;
+    background:transparent; color:var(--ink); font-family:inherit; font-size:13px; text-align:right; width:100%;
+  }
+  .hint{ color:var(--sub); font-size:12px; margin-top:14px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">₸ Астана</div>
+  <h1>Конвертер в тенге</h1>
+  <div class="card">
+    <div class="row">
+      <label for="amount" id="amountLabel">Сумма в валюте</label>
+      <input type="number" id="amount" value="100" min="0" inputmode="decimal">
+    </div>
+    <div class="row">
+      <label for="currency">Валюта</label>
+      <select id="currency">
+        <option value="USD">USD — доллар США</option>
+        <option value="EUR">EUR — евро</option>
+        <option value="RUB">RUB — российский рубль</option>
+        <option value="CNY">CNY — китайский юань</option>
+        <option value="GBP">GBP — фунт стерлингов</option>
+        <option value="AED">AED — дирхам ОАЭ</option>
+      </select>
+    </div>
+
+    <div class="swap">
+      <button id="swapBtn" title="Поменять направление">⇅</button>
+      <span id="directionLabel">Валюта → Тенге</span>
+    </div>
+
+    <div class="official">
+      <div class="rlabel" id="officialLabel">По официальному курсу Нацбанка</div>
+      <div class="big" id="officialValue">—</div>
+      <div class="small" id="officialSub"></div>
+    </div>
+
+    <div class="results">
+      <div class="result-box">
+        <div class="rlabel" id="sellLabel">Продаёшь валюту (банк покупает у тебя)</div>
+        <div class="val" id="sellValue">—</div>
+        <div class="small" id="sellSub"></div>
+      </div>
+      <div class="result-box">
+        <div class="rlabel" id="buyLabel">Покупаешь валюту (банк продаёт тебе)</div>
+        <div class="val" id="buyValue">—</div>
+        <div class="small" id="buySub"></div>
+      </div>
+    </div>
+
+    <div class="rate-toggle" id="rateToggle">⚙ Курсы (можно поправить вручную)</div>
+    <div class="rate-panel" id="ratePanel">
+      <div class="rate-head"><span></span><span>Офиц.</span><span>Покупка</span><span>Продажа</span></div>
+      <div class="rate-item"><label>USD</label><input type="number" id="oUSD" value="469.33" step="0.01"><input type="number" id="bUSD" value="466" step="0.01"><input type="number" id="sUSD" value="473" step="0.01"></div>
+      <div class="rate-item"><label>EUR</label><input type="number" id="oEUR" value="508.38" step="0.01"><input type="number" id="bEUR" value="502" step="0.01"><input type="number" id="sEUR" value="512" step="0.01"></div>
+      <div class="rate-item"><label>RUB</label><input type="number" id="oRUB" value="5.66" step="0.01"><input type="number" id="bRUB" value="5.35" step="0.01"><input type="number" id="sRUB" value="5.55" step="0.01"></div>
+      <div class="rate-item"><label>CNY</label><input type="number" id="oCNY" value="70.28" step="0.01"><input type="number" id="bCNY" value="69.8" step="0.01"><input type="number" id="sCNY" value="70.8" step="0.01"></div>
+      <div class="rate-item"><label>GBP</label><input type="number" id="oGBP" value="608.11" step="0.01"><input type="number" id="bGBP" value="604" step="0.01"><input type="number" id="sGBP" value="613" step="0.01"></div>
+      <div class="rate-item"><label>AED</label><input type="number" id="oAED" value="127.79" step="0.01"><input type="number" id="bAED" value="126.9" step="0.01"><input type="number" id="sAED" value="128.8" step="0.01"></div>
+    </div>
+    <div class="hint">Официальные курсы — Нацбанк РК на 13.12.2026. Покупка и продажа USD, EUR, RUB — диапазон обменников Астаны (kurs.kz) на ту же дату. Для CNY, GBP, AED разброс оценочный (около ±0,8% от официального). Курсы меняются каждый день — поправь цифры вручную на актуальные. Курс меняется каждый день — поправь цифры на актуальные вручную.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // --- Делаем страницу устанавливаемой как приложение (PWA) ---
+  try {
+    const icon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230099b5'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle' fill='white' font-family='Arial'%3E%E2%82%B8%3C/text%3E%3C/svg%3E";
+    const manifest = {
+      name: "Конвертер в тенге",
+      short_name: "Тенге",
+      start_url: location.href,
+      scope: location.href,
+      display: "standalone",
+      background_color: "#eef6f7",
+      theme_color: "#0099b5",
+      icons: [{ src: icon, sizes: "any", type: "image/svg+xml", purpose: "any" }]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+    document.getElementById('manifestLink').href = URL.createObjectURL(manifestBlob);
+
+    if ('serviceWorker' in navigator) {
+      const swCode = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>self.clients.claim());self.addEventListener('fetch',e=>{});";
+      const swBlob = new Blob([swCode], { type: "application/javascript" });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+    }
+  } catch(e) { /* если платформа не даёт зарегистрировать SW/manifest — приложение всё равно работает в браузере */ }
+
+  const amountEl = document.getElementById('amount');
+  const amountLabel = document.getElementById('amountLabel');
+  const currencyEl = document.getElementById('currency');
+  const swapBtn = document.getElementById('swapBtn');
+  const directionLabel = document.getElementById('directionLabel');
+
+  const officialLabel = document.getElementById('officialLabel');
+  const officialValue = document.getElementById('officialValue');
+  const officialSub = document.getElementById('officialSub');
+  const sellLabel = document.getElementById('sellLabel');
+  const sellValue = document.getElementById('sellValue');
+  const sellSub = document.getElementById('sellSub');
+  const buyLabel = document.getElementById('buyLabel');
+  const buyValue = document.getElementById('buyValue');
+  const buySub = document.getElementById('buySub');
+
+  const rateToggle = document.getElementById('rateToggle');
+  const ratePanel = document.getElementById('ratePanel');
+
+  const rateIds = {
+    USD:{o:'oUSD', b:'bUSD', s:'sUSD'}, EUR:{o:'oEUR', b:'bEUR', s:'sEUR'},
+    RUB:{o:'oRUB', b:'bRUB', s:'sRUB'}, CNY:{o:'oCNY', b:'bCNY', s:'sCNY'},
+    GBP:{o:'oGBP', b:'bGBP', s:'sGBP'},
+    AED:{o:'oAED', b:'bAED', s:'sAED'}
+  };
+
+  let toTenge = true; // true: валюта -> тенге, false: тенге -> валюта
+
+  function fmt(n, digits){
+    if (!isFinite(n)) return '—';
+    return n.toLocaleString('ru-RU', { maximumFractionDigits: digits === undefined ? 2 : digits });
+  }
+  function getVal(id){
+    const v = parseFloat(document.getElementById(id).value);
+    return isFinite(v) && v > 0 ? v : null;
+  }
+
+  function recalc(){
+    const amount = parseFloat(amountEl.value);
+    const cur = currencyEl.value;
+    const ids = rateIds[cur];
+    const off = getVal(ids.o);
+    const buyRate = getVal(ids.b);   // банк покупает у тебя валюту за столько тенге
+    const sellRate = getVal(ids.s);  // банк продаёт тебе валюту за столько тенге
+
+    if (!isFinite(amount)){
+      [officialValue, sellValue, buyValue].forEach(el => el.textContent = '—');
+      [officialSub, sellSub, buySub].forEach(el => el.textContent = '');
+      return;
+    }
+
+    if (toTenge){
+      amountLabel.textContent = 'Сумма в валюте';
+      directionLabel.textContent = cur + ' → Тенге';
+      officialLabel.textContent = 'По официальному курсу Нацбанка';
+      sellLabel.textContent = 'Продаёшь валюту (банк покупает у тебя)';
+      buyLabel.textContent = 'Покупаешь валюту (банк продаёт тебе)';
+
+      if (off !== null){
+        officialValue.textContent = '₸ ' + fmt(amount * off);
+        officialSub.textContent = '1 ' + cur + ' = ₸' + off;
+      } else { officialValue.textContent = '—'; officialSub.textContent = 'нет курса'; }
+
+      if (buyRate !== null){
+        sellValue.textContent = '₸ ' + fmt(amount * buyRate);
+        sellSub.textContent = '1 ' + cur + ' = ₸' + buyRate;
+      } else { sellValue.textContent = '—'; sellSub.textContent = 'нет курса'; }
+
+      if (sellRate !== null){
+        buyValue.textContent = '₸ ' + fmt(amount * sellRate);
+        buySub.textContent = '1 ' + cur + ' = ₸' + sellRate;
+      } else { buyValue.textContent = '—'; buySub.textContent = 'нет курса'; }
+
+    } else {
+      amountLabel.textContent = 'Сумма в тенге';
+      directionLabel.textContent = 'Тенге → ' + cur;
+      officialLabel.textContent = 'По официальному курсу Нацбанка';
+      sellLabel.textContent = 'Меняешь тенге на валюту (курс продажи банка)';
+      buyLabel.textContent = 'Банк покупает валюту у тебя (курс покупки банка)';
+
+      if (off !== null){
+        officialValue.textContent = fmt(amount / off) + ' ' + cur;
+        officialSub.textContent = '1 ' + cur + ' = ₸' + off;
+      } else { officialValue.textContent = '—'; officialSub.textContent = 'нет курса'; }
+
+      if (sellRate !== null){
+        sellValue.textContent = fmt(amount / sellRate) + ' ' + cur;
+        sellSub.textContent = '1 ' + cur + ' = ₸' + sellRate;
+      } else { sellValue.textContent = '—'; sellSub.textContent = 'нет курса'; }
+
+      if (buyRate !== null){
+        buyValue.textContent = fmt(amount / buyRate) + ' ' + cur;
+        buySub.textContent = '1 ' + cur + ' = ₸' + buyRate;
+      } else { buyValue.textContent = '—'; buySub.textContent = 'нет курса'; }
+    }
+  }
+
+  swapBtn.addEventListener('click', function(){
+    toTenge = !toTenge;
+    recalc();
+  });
+
+  amountEl.addEventListener('input', recalc);
+  currencyEl.addEventListener('change', recalc);
+  Object.values(rateIds).forEach(ids=>{
+    [ids.o, ids.b, ids.s].forEach(id=>{
+      document.getElementById(id).addEventListener('input', recalc);
+    });
+  });
+
+  rateToggle.addEventListener('click', function(){
+    ratePanel.classList.toggle('open');
+  });
+
+  recalc();
+})();
+</script>
+</body>
+</html>
