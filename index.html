@@ -123,6 +123,7 @@
         <option value="RUB">RUB — российский рубль</option>
         <option value="CNY">CNY — китайский юань</option>
         <option value="GBP">GBP — фунт стерлингов</option>
+        <option value="AED">AED — дирхам ОАЭ</option>
       </select>
     </div>
 
@@ -153,13 +154,14 @@
     <div class="rate-toggle" id="rateToggle">⚙ Курсы (можно поправить вручную)</div>
     <div class="rate-panel" id="ratePanel">
       <div class="rate-head"><span></span><span>Офиц.</span><span>Покупка</span><span>Продажа</span></div>
-      <div class="rate-item"><label>USD</label><input type="number" id="oUSD" value="444.58" step="0.01"><input type="number" id="bUSD" value="445.97" step="0.01"><input type="number" id="sUSD" value="448.65" step="0.01"></div>
-      <div class="rate-item"><label>EUR</label><input type="number" id="oEUR" value="521" step="0.01"><input type="number" id="bEUR" value="518" step="0.01"><input type="number" id="sEUR" value="524" step="0.01"></div>
-      <div class="rate-item"><label>RUB</label><input type="number" id="oRUB" value="5.27" step="0.01"><input type="number" id="bRUB" value="4.95" step="0.01"><input type="number" id="sRUB" value="5.12" step="0.01"></div>
-      <div class="rate-item"><label>CNY</label><input type="number" id="oCNY" value="62.6" step="0.01"><input type="number" id="bCNY" value="62.0" step="0.01"><input type="number" id="sCNY" value="63.5" step="0.01"></div>
-      <div class="rate-item"><label>GBP</label><input type="number" id="oGBP" value="598" step="0.01"><input type="number" id="bGBP" value="595" step="0.01"><input type="number" id="sGBP" value="605" step="0.01"></div>
+      <div class="rate-item"><label>USD</label><input type="number" id="oUSD" value="469.33" step="0.01"><input type="number" id="bUSD" value="466" step="0.01"><input type="number" id="sUSD" value="473" step="0.01"></div>
+      <div class="rate-item"><label>EUR</label><input type="number" id="oEUR" value="508.38" step="0.01"><input type="number" id="bEUR" value="502" step="0.01"><input type="number" id="sEUR" value="512" step="0.01"></div>
+      <div class="rate-item"><label>RUB</label><input type="number" id="oRUB" value="5.66" step="0.01"><input type="number" id="bRUB" value="5.35" step="0.01"><input type="number" id="sRUB" value="5.55" step="0.01"></div>
+      <div class="rate-item"><label>CNY</label><input type="number" id="oCNY" value="70.28" step="0.01"><input type="number" id="bCNY" value="69.8" step="0.01"><input type="number" id="sCNY" value="70.8" step="0.01"></div>
+      <div class="rate-item"><label>GBP</label><input type="number" id="oGBP" value="608.11" step="0.01"><input type="number" id="bGBP" value="604" step="0.01"><input type="number" id="sGBP" value="613" step="0.01"></div>
+      <div class="rate-item"><label>AED</label><input type="number" id="oAED" value="127.79" step="0.01"><input type="number" id="bAED" value="126.9" step="0.01"><input type="number" id="sAED" value="128.8" step="0.01"></div>
     </div>
-    <div class="hint">USD и RUB — по данным Нацбанка РК и обменников Алматы на 18.09.2026. EUR, CNY, GBP — приблизительные. Курс меняется каждый день — поправь цифры на актуальные вручную.</div>
+    <div class="hint">Официальные курсы — Нацбанк РК на 13.12.2026. Покупка и продажа USD, EUR, RUB — диапазон обменников Астаны (kurs.kz) на ту же дату. Для CNY, GBP, AED разброс оценочный (около ±0,8% от официального). Курсы меняются каждый день — поправь цифры вручную на актуальные. Курс меняется каждый день — поправь цифры на актуальные вручную.</div>
   </div>
 </div>
 
@@ -210,7 +212,8 @@
   const rateIds = {
     USD:{o:'oUSD', b:'bUSD', s:'sUSD'}, EUR:{o:'oEUR', b:'bEUR', s:'sEUR'},
     RUB:{o:'oRUB', b:'bRUB', s:'sRUB'}, CNY:{o:'oCNY', b:'bCNY', s:'sCNY'},
-    GBP:{o:'oGBP', b:'bGBP', s:'sGBP'}
+    GBP:{o:'oGBP', b:'bGBP', s:'sGBP'},
+    AED:{o:'oAED', b:'bAED', s:'sAED'}
   };
 
   let toTenge = true; // true: валюта -> тенге, false: тенге -> валюта
