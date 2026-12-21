@@ -104,6 +104,12 @@
     background:transparent; color:var(--ink); font-family:inherit; font-size:13px; text-align:right; width:100%;
   }
   .hint{ color:var(--sub); font-size:12px; margin-top:14px; line-height:1.5; }
+  .reset{
+    margin-top:6px; background:transparent; border:1px solid var(--line); color:var(--sub);
+    border-radius:8px; padding:8px 12px; font-size:13px; cursor:pointer; font-family:inherit;
+  }
+  .savednote{ color:var(--sub); font-size:12px; margin-top:8px; }
+  .status{ color:var(--sub); font-size:11.5px; margin-top:12px; line-height:1.4; }
 </style>
 </head>
 <body>
@@ -151,6 +157,7 @@
       </div>
     </div>
 
+    <div class="status" id="rateStatus">Курсы: проверяю обновление…</div>
     <div class="rate-toggle" id="rateToggle">⚙ Курсы (можно поправить вручную)</div>
     <div class="rate-panel" id="ratePanel">
       <div class="rate-head"><span></span><span>Офиц.</span><span>Покупка</span><span>Продажа</span></div>
@@ -160,8 +167,11 @@
       <div class="rate-item"><label>CNY</label><input type="number" id="oCNY" value="70.28" step="0.01"><input type="number" id="bCNY" value="69.8" step="0.01"><input type="number" id="sCNY" value="70.8" step="0.01"></div>
       <div class="rate-item"><label>GBP</label><input type="number" id="oGBP" value="608.11" step="0.01"><input type="number" id="bGBP" value="604" step="0.01"><input type="number" id="sGBP" value="613" step="0.01"></div>
       <div class="rate-item"><label>AED</label><input type="number" id="oAED" value="127.79" step="0.01"><input type="number" id="bAED" value="126.9" step="0.01"><input type="number" id="sAED" value="128.8" step="0.01"></div>
+      <div class="savednote">Введённые курсы сохраняются на этом устройстве.</div>
+      <button class="reset" id="refreshBtn" type="button">↻ Обновить курсы сейчас</button>
+      <button class="reset" id="resetRates" type="button">Сбросить к стандартным курсам</button>
     </div>
-    <div class="hint">Официальные курсы — Нацбанк РК на 13.12.2026. Покупка и продажа USD, EUR, RUB — диапазон обменников Астаны (kurs.kz) на ту же дату. Для CNY, GBP, AED разброс оценочный (около ±0,8% от официального). Курсы меняются каждый день — поправь цифры вручную на актуальные. Курс меняется каждый день — поправь цифры на актуальные вручную.</div>
+    <div class="hint">Курсы подгружаются автоматически при открытии (сначала Нацбанк РК, если он недоступен — рыночный курс). Покупка и продажа — оценка: берётся разброс от официального курса (стартовые значения — обменники Астаны, kurs.kz, 13.12.2026). Если поправишь покупку или продажу вручную, приложение запомнит твой разброс. Курс меняется каждый день — поправь цифры на актуальные вручную.</div>
   </div>
 </div>
 
@@ -218,6 +228,50 @@
 
   let toTenge = true; // true: валюта -> тенге, false: тенге -> валюта
 
+  let officialName = 'По официальному курсу Нацбанка';
+  let lastStatus = '';
+
+  // --- Сохранение в памяти устройства ---
+  const STORE_KEY = 'tengeConverter.v1';
+  // Меняй эту дату, когда обновляешь стандартные курсы в коде —
+  // тогда старые сохранённые вручную курсы не будут перекрывать новые.
+  const DATA_VERSION = '2026-12-13';
+  const allRateIds = [];
+  Object.values(rateIds).forEach(ids => allRateIds.push(ids.o, ids.b, ids.s));
+  const defaults = {};
+  allRateIds.forEach(id => { defaults[id] = document.getElementById(id).value; });
+
+  // Разброс покупки/продажи относительно официального курса (доли).
+  const ratios = {};
+  function recomputeRatio(c){
+    const ids = rateIds[c];
+    const o = parseFloat(document.getElementById(ids.o).value);
+    const b = parseFloat(document.getElementById(ids.b).value);
+    const s = parseFloat(document.getElementById(ids.s).value);
+    if (o > 0 && b > 0 && s > 0) ratios[c] = { b: b / o, s: s / o };
+  }
+  Object.keys(rateIds).forEach(recomputeRatio);
+
+  function loadState(){
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      const st = JSON.parse(raw);
+      return st && typeof st === 'object' ? st : null;
+    } catch(e){ return null; }
+  }
+  function saveState(){
+    try {
+      const rates = {};
+      allRateIds.forEach(id => { rates[id] = document.getElementById(id).value; });
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        version: DATA_VERSION, rates: rates, ratios: ratios, meta: { name: officialName, status: lastStatus },
+        amount: amountEl.value, currency: currencyEl.value, toTenge: toTenge
+      }));
+    } catch(e){ /* память недоступна — приложение всё равно работает */ }
+  }
+  function update(){ recalc(); saveState(); }
+
   function fmt(n, digits){
     if (!isFinite(n)) return '—';
     return n.toLocaleString('ru-RU', { maximumFractionDigits: digits === undefined ? 2 : digits });
@@ -244,7 +298,7 @@
     if (toTenge){
       amountLabel.textContent = 'Сумма в валюте';
       directionLabel.textContent = cur + ' → Тенге';
-      officialLabel.textContent = 'По официальному курсу Нацбанка';
+      officialLabel.textContent = officialName;
       sellLabel.textContent = 'Продаёшь валюту (банк покупает у тебя)';
       buyLabel.textContent = 'Покупаешь валюту (банк продаёт тебе)';
 
@@ -266,7 +320,7 @@
     } else {
       amountLabel.textContent = 'Сумма в тенге';
       directionLabel.textContent = 'Тенге → ' + cur;
-      officialLabel.textContent = 'По официальному курсу Нацбанка';
+      officialLabel.textContent = officialName;
       sellLabel.textContent = 'Меняешь тенге на валюту (курс продажи банка)';
       buyLabel.textContent = 'Банк покупает валюту у тебя (курс покупки банка)';
 
@@ -289,22 +343,179 @@
 
   swapBtn.addEventListener('click', function(){
     toTenge = !toTenge;
-    recalc();
+    update();
   });
 
-  amountEl.addEventListener('input', recalc);
-  currencyEl.addEventListener('change', recalc);
-  Object.values(rateIds).forEach(ids=>{
-    [ids.o, ids.b, ids.s].forEach(id=>{
-      document.getElementById(id).addEventListener('input', recalc);
+  amountEl.addEventListener('input', update);
+  currencyEl.addEventListener('change', update);
+  Object.keys(rateIds).forEach(c=>{
+    [rateIds[c].o, rateIds[c].b, rateIds[c].s].forEach(id=>{
+      document.getElementById(id).addEventListener('input', function(){
+        recomputeRatio(c);
+        update();
+      });
     });
+  });
+
+  document.getElementById('resetRates').addEventListener('click', function(){
+    allRateIds.forEach(id => { document.getElementById(id).value = defaults[id]; });
+    Object.keys(rateIds).forEach(recomputeRatio);
+    officialName = 'По официальному курсу Нацбанка';
+    lastStatus = '';
+    statusEl.textContent = 'Курсы сброшены к стандартным (13.12.2026).';
+    update();
   });
 
   rateToggle.addEventListener('click', function(){
     ratePanel.classList.toggle('open');
   });
 
+  const saved = loadState();
+  if (saved){
+    if (saved.version === DATA_VERSION && saved.rates){
+      allRateIds.forEach(id => {
+        if (saved.rates[id] !== undefined) document.getElementById(id).value = saved.rates[id];
+      });
+      if (saved.ratios){
+        Object.keys(saved.ratios).forEach(c => { if (rateIds[c]) ratios[c] = saved.ratios[c]; });
+      } else {
+        Object.keys(rateIds).forEach(recomputeRatio);
+      }
+      if (saved.meta){
+        if (saved.meta.name) officialName = saved.meta.name;
+        if (saved.meta.status) lastStatus = saved.meta.status;
+      }
+    }
+    if (saved.amount !== undefined) amountEl.value = saved.amount;
+    if (saved.currency && rateIds[saved.currency]) currencyEl.value = saved.currency;
+    if (saved.toTenge === false) toTenge = false;
+  }
+
   recalc();
+
+  // --- Автообновление курсов ---
+  const statusEl = document.getElementById('rateStatus');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const CURS = Object.keys(rateIds);
+  statusEl.textContent = lastStatus
+    ? 'Курсы из памяти: ' + lastStatus
+    : 'Курсы: стандартные (13.12.2026)';
+
+  function withTimeout(url, ms){
+    const ctrl = new AbortController();
+    const t = setTimeout(function(){ ctrl.abort(); }, ms);
+    return fetch(url, { signal: ctrl.signal, cache: 'no-store' }).finally(function(){ clearTimeout(t); });
+  }
+  function pad(n){ return String(n).padStart(2, '0'); }
+  function round2(n){ return String(Math.round(n * 100) / 100); }
+
+  // 1) Официальные курсы Нацбанка РК (если сайт разрешает запросы из браузера)
+  async function fromNBK(){
+    const d = new Date();
+    const fdate = pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
+    const r = await withTimeout('https://www.nationalbank.kz/rss/get_rates.cfm?fdate=' + fdate, 6000);
+    if (!r.ok) throw new Error('http ' + r.status);
+    const xml = new DOMParser().parseFromString(await r.text(), 'text/xml');
+    const out = {};
+    xml.querySelectorAll('item').forEach(function(it){
+      const t = it.querySelector('title');
+      const v = it.querySelector('description');
+      const q = it.querySelector('quant');
+      const code = t ? t.textContent.trim() : '';
+      const val = v ? parseFloat(v.textContent) : NaN;
+      const quant = q ? (parseFloat(q.textContent) || 1) : 1;
+      if (rateIds[code] && isFinite(val)) out[code] = val / quant;
+    });
+    if (Object.keys(out).length < CURS.length) throw new Error('не разобрал ответ');
+    return { rates: out, name: 'По официальному курсу Нацбанка', label: 'Нацбанк РК' };
+  }
+
+  // 2) Рыночный курс (open.er-api.com), пересчёт через доллар
+  async function fromErApi(){
+    const r = await withTimeout('https://open.er-api.com/v6/latest/USD', 6000);
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    const kzt = j.rates && j.rates.KZT;
+    if (!(kzt > 0)) throw new Error('нет KZT в ответе');
+    const out = {};
+    CURS.forEach(function(c){
+      const perUsd = c === 'USD' ? 1 : (j.rates ? j.rates[c] : 0);
+      if (perUsd > 0) out[c] = kzt / perUsd;
+    });
+    if (Object.keys(out).length < CURS.length) throw new Error('не хватает валют');
+    return { rates: out, name: 'По рыночному курсу (не Нацбанк)', label: 'рыночный курс, open.er-api.com' };
+  }
+
+  // 3) Запасной рыночный источник (currency-api)
+  async function fromFawaz(){
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/kzt.json',
+      'https://latest.currency-api.pages.dev/v1/currencies/kzt.json'
+    ];
+    let lastErr = new Error('нет ответа');
+    for (const u of urls){
+      try {
+        const r = await withTimeout(u, 6000);
+        if (!r.ok) throw new Error('http ' + r.status);
+        const j = await r.json();
+        const per = j.kzt || {};
+        const out = {};
+        CURS.forEach(function(c){ const v = per[c.toLowerCase()]; if (v > 0) out[c] = 1 / v; });
+        if (Object.keys(out).length < CURS.length) throw new Error('не хватает валют');
+        return { rates: out, name: 'По рыночному курсу (не Нацбанк)', label: 'рыночный курс, currency-api' };
+      } catch(e){ lastErr = e; }
+    }
+    throw lastErr;
+  }
+
+  function applyRates(res){
+    let applied = 0;
+    CURS.forEach(function(c){
+      const ids = rateIds[c];
+      const newO = res.rates[c];
+      const base = parseFloat(defaults[ids.o]);
+      // защита от мусора: курс не должен отличаться от стартового более чем в 2 раза
+      if (!(newO > 0) || (base > 0 && (newO / base < 0.5 || newO / base > 2))) return;
+      const r = ratios[c] || { b: 0.993, s: 1.008 };
+      document.getElementById(ids.o).value = round2(newO);
+      document.getElementById(ids.b).value = round2(newO * r.b);
+      document.getElementById(ids.s).value = round2(newO * r.s);
+      applied++;
+    });
+    if (applied === 0) throw new Error('курсы не прошли проверку');
+    officialName = res.name;
+  }
+
+  async function refreshRates(){
+    statusEl.textContent = 'Курсы: обновляю…';
+    refreshBtn.disabled = true;
+    const sources = [['Нацбанк', fromNBK], ['er-api', fromErApi], ['currency-api', fromFawaz]];
+    const errors = [];
+    let ok = false;
+    for (const pair of sources){
+      try {
+        const res = await pair[1]();
+        applyRates(res);
+        const t = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        lastStatus = res.label + ', ' + t;
+        statusEl.textContent = 'Курсы обновлены автоматически: ' + lastStatus;
+        ok = true;
+        break;
+      } catch(e){
+        errors.push(pair[0] + ': ' + (e && e.message ? e.message : e));
+      }
+    }
+    refreshBtn.disabled = false;
+    if (!ok){
+      statusEl.textContent = 'Автообновление недоступно. ' +
+        (lastStatus ? 'Используются сохранённые курсы: ' + lastStatus + '. ' : 'Используются стандартные курсы от 13.12.2026. ') +
+        '(' + errors.join('; ') + ')';
+    }
+    update();
+  }
+
+  refreshBtn.addEventListener('click', refreshRates);
+  refreshRates();
 })();
 </script>
 </body>
